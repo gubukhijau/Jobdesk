@@ -474,7 +474,7 @@ export const MonthlyReportPage: React.FC<MonthlyReportPageProps> = ({
               E. Evaluasi Bulanan
             </h3>
             <p className="text-xs text-[#70645D] mt-0.5">
-              Isian evaluasi akan dicetak langsung pada Halaman 6 dokumen PDF laporan.
+              Catatan evaluasi tersimpan sebagai arsip laporan di sistem (tanda tangan dicetak pada Halaman 5 dokumen PDF).
             </p>
           </div>
           {isLocked && (

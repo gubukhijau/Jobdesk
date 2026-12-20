@@ -55,7 +55,7 @@ interface GeneratePdfParams {
   optionalFees: OptionalFee[];
   schedules: WorkSchedule[];
   savedReport: MonthlyReport | null;
-  evaluationDraft: {
+  evaluationDraft?: {
     achievements: string;
     obstacles: string;
     unfinishedWork: string;
@@ -119,8 +119,159 @@ function truncateText(text: string, maxLen: number): string {
   return `${clean.slice(0, maxLen - 1)}…`;
 }
 
+type CubicSegment = [
+  number, number, // p0
+  number, number, // cp1
+  number, number, // cp2
+  number, number, // p3
+  number, number, // widthStart, widthEnd
+];
+
+function drawCalligraphicStroke(
+  ctx: CanvasRenderingContext2D,
+  segments: CubicSegment[],
+  taperStart = 0.08,
+  taperEnd = 0.14,
+) {
+  const pts: Array<{ x: number; y: number; dx: number; dy: number; w: number }> = [];
+  const stepsPerSeg = 90;
+
+  for (const [x0, y0, x1, y1, x2, y2, x3, y3, w0, w1] of segments) {
+    for (let i = 0; i <= stepsPerSeg; i++) {
+      const t = i / stepsPerSeg;
+      const mt = 1 - t;
+      const x =
+        mt * mt * mt * x0 +
+        3 * mt * mt * t * x1 +
+        3 * mt * t * t * x2 +
+        t * t * t * x3;
+      const y =
+        mt * mt * mt * y0 +
+        3 * mt * mt * t * y1 +
+        3 * mt * t * t * y2 +
+        t * t * t * y3;
+      const dx =
+        3 * mt * mt * (x1 - x0) +
+        6 * mt * t * (x2 - x1) +
+        3 * t * t * (x3 - x2);
+      const dy =
+        3 * mt * mt * (y1 - y0) +
+        6 * mt * t * (y2 - y1) +
+        3 * t * t * (y3 - y2);
+      const w = w0 + (w1 - w0) * t;
+      pts.push({ x, y, dx, dy, w });
+    }
+  }
+
+  const total = pts.length;
+  for (let i = 0; i < total; i++) {
+    const p = pts[i];
+    const progress = total > 1 ? i / (total - 1) : 0;
+
+    // Gentle fountain-pen entry and exit taper
+    let taper = 1;
+    if (taperStart > 0 && progress < taperStart) {
+      const u = progress / taperStart;
+      taper = 0.25 + 0.75 * Math.sin(u * Math.PI * 0.5);
+    } else if (taperEnd > 0 && progress > 1 - taperEnd) {
+      const u = (1 - progress) / taperEnd;
+      taper = 0.14 + 0.86 * Math.sin(u * Math.PI * 0.5);
+    }
+
+    // Calligraphic pressure: slightly thicker on downstrokes, finer on upstrokes
+    const mag = Math.hypot(p.dx, p.dy) || 1;
+    const ny = p.dy / mag; // +1 down, -1 up
+    const nx = p.dx / mag;
+    const nibFactor = 0.78 + 0.34 * Math.max(-0.5, Math.min(1, ny * 0.85 - nx * 0.2));
+
+    const radius = Math.max(0.7, (p.w * nibFactor * taper) / 2);
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+/**
+ * Generates an elegant, transparent high-DPI calligraphic fountain-pen signature for "Reza".
+ */
+function generateRezaSignatureDataUrl(): string | null {
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = 1000;
+  canvas.height = 310;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  // Classic deep executive navy-charcoal fountain-pen ink
+  ctx.fillStyle = '#1D2B44';
+
+  // Stroke 1: Capital "R" confident italic stem
+  drawCalligraphicStroke(
+    ctx,
+    [
+      [258, 56, 232, 118, 200, 180, 174, 228, 8.8, 7.6],
+      [174, 228, 162, 246, 144, 244, 138, 226, 7.0, 2.2],
+    ],
+    0.1,
+    0.22,
+  );
+
+  // Stroke 2: Capital "R" sweeping upper bowl, waist knot, leg -> flows into "e" -> "z" -> "a"
+  drawCalligraphicStroke(
+    ctx,
+    [
+      // Upper sweeping crown of R
+      [178, 88, 218, 30, 344, 22, 354, 74, 4.2, 8.6],
+      [354, 74, 364, 116, 286, 148, 228, 152, 8.8, 5.4],
+      // Subtle inner loop knot at waist
+      [228, 152, 206, 154, 204, 136, 224, 136, 5.2, 4.6],
+      // Confident diagonal leg of R
+      [224, 136, 260, 138, 276, 198, 314, 208, 6.2, 8.2],
+      // Connector rising into lowercase "e"
+      [314, 208, 342, 214, 372, 190, 398, 164, 7.2, 4.0],
+      // Lowercase "e" open airy italic loop
+      [398, 164, 420, 142, 418, 128, 398, 132, 4.2, 5.4],
+      [398, 132, 372, 136, 360, 180, 382, 202, 5.8, 7.4],
+      // Glide from "e" into lowercase "z"
+      [382, 202, 404, 220, 440, 194, 470, 158, 6.6, 4.4],
+      // Lowercase "z" angled top shoulder
+      [470, 158, 492, 136, 530, 138, 536, 152, 4.8, 6.6],
+      // Diagonal downstroke of "z"
+      [536, 152, 540, 166, 502, 190, 480, 204, 6.8, 5.0],
+      // Wave turning into expressive descender loop of "z"
+      [480, 204, 512, 192, 540, 208, 532, 244, 5.0, 7.8],
+      [532, 244, 524, 282, 478, 290, 466, 260, 7.4, 4.6],
+      // Sweeping upstroke crossing baseline toward "a"
+      [466, 260, 456, 228, 530, 198, 582, 164, 4.2, 4.0],
+      // Lowercase "a" graceful crest & backtrack around oval
+      [582, 164, 606, 146, 634, 142, 646, 154, 4.2, 5.2],
+      [646, 154, 630, 136, 584, 144, 570, 178, 4.6, 7.6],
+      [570, 178, 558, 208, 598, 222, 638, 176, 7.6, 4.6],
+      // Right downstroke of "a"
+      [638, 176, 648, 162, 642, 192, 648, 204, 6.8, 7.4],
+      // Confident upward-right trailing flourish
+      [648, 204, 658, 218, 712, 188, 796, 154, 6.6, 1.4],
+    ],
+    0.04,
+    0.07,
+  );
+
+  // Stroke 3: Refined executive underline swoosh sweeping beneath "Reza"
+  drawCalligraphicStroke(
+    ctx,
+    [
+      [226, 250, 386, 232, 616, 224, 838, 216, 5.8, 1.3],
+    ],
+    0.06,
+    0.26,
+  );
+
+  return canvas.toDataURL('image/png');
+}
+
 export function generateMonthlyReportPdf(params: GeneratePdfParams): string {
-  const { profile, metrics, activities, optionalFees, schedules, savedReport, evaluationDraft } = params;
+  const { profile, metrics, activities, optionalFees, schedules, savedReport } = params;
 
   const company = savedReport?.company || profile?.company || metrics.effectiveSetting.company || 'Belma Beauty';
   const designerName = savedReport?.designerName || profile?.fullName || metrics.effectiveSetting.designerName || 'Graphic Designer';
@@ -656,11 +807,11 @@ export function generateMonthlyReportPdf(params: GeneratePdfParams): string {
     },
   });
 
-  const totY = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 8;
+  const totY = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 7;
   autoTable(doc, {
-    startY: Math.min(totY, 240),
+    startY: totY,
     theme: 'grid',
-    styles: { font: 'helvetica', fontSize: 9.2, cellPadding: 3.5, lineColor: COLOR.hairline, lineWidth: 0.3, textColor: COLOR.charcoal },
+    styles: { font: 'helvetica', fontSize: 9, cellPadding: 3, lineColor: COLOR.hairline, lineWidth: 0.3, textColor: COLOR.charcoal },
     columnStyles: { 1: { halign: 'right', cellWidth: 55 } },
     body: [
       ['Subtotal Gaji Reguler', formatRupiah(metrics.regularSalary)],
@@ -672,45 +823,30 @@ export function generateMonthlyReportPdf(params: GeneratePdfParams): string {
         { content: formatRupiah(metrics.totalIncome), styles: { fontStyle: 'bold', fillColor: COLOR.nude, halign: 'right' } },
       ],
     ],
-    margin: { left: 14, right: 14 },
+    margin: { top: 20, left: 14, right: 14, bottom: 18 },
+    didDrawPage: (data) => {
+      if (data.pageNumber > 1) drawRunningHeader(doc, company, 'Rincian Gaji & Optional Fee (Lanjutan)', periodLabel);
+    },
   });
 
   // ==========================================================
-  // PAGE 6 — MONTHLY EVALUATION & SIGNATURES (A4 Portrait)
+  // SIGNATURES ON PAGE 5 (auto-overflow only if tables fill the page)
   // ==========================================================
-  doc.addPage('a4', 'portrait');
-  drawRunningHeader(doc, company, 'Evaluasi Bulanan & Persetujuan', periodLabel);
+  const afterTotalsY = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
+  const sigBlockHeight = 46;
+  let sigY = Math.max(afterTotalsY + 12, 224);
+  if (sigY + sigBlockHeight > 281) {
+    if (afterTotalsY + 10 + sigBlockHeight <= 281) {
+      sigY = afterTotalsY + 10;
+    } else {
+      doc.addPage('a4', 'portrait');
+      drawRunningHeader(doc, company, 'Pengesahan Laporan', periodLabel);
+      sigY = 28;
+    }
+  }
 
-  doc.setFont('times', 'bold');
-  doc.setFontSize(14);
-  doc.setTextColor(...COLOR.charcoal);
-  doc.text('Evaluasi Produktivitas Bulanan', 14, 24);
-
-  const evalBlocks = [
-    { title: '1. Pencapaian Bulan Ini', body: evaluationDraft.achievements || 'Belum diisi.' },
-    { title: '2. Kendala & Tantangan', body: evaluationDraft.obstacles || 'Belum diisi.' },
-    { title: '3. Pekerjaan yang Belum Selesai', body: evaluationDraft.unfinishedWork || 'Belum diisi.' },
-    { title: '4. Rencana Bulan Berikutnya', body: evaluationDraft.nextMonthPlan || 'Belum diisi.' },
-    { title: '5. Catatan Atasan', body: evaluationDraft.supervisorNotes || 'Belum ada catatan atasan.' },
-  ];
-
-  autoTable(doc, {
-    startY: 29,
-    theme: 'grid',
-    styles: { font: 'helvetica', fontSize: 8.8, cellPadding: 4, lineColor: COLOR.hairline, lineWidth: 0.25, textColor: COLOR.charcoal, valign: 'top' },
-    headStyles: { fillColor: COLOR.cream, textColor: COLOR.charcoal, fontStyle: 'bold', fontSize: 9 },
-    columnStyles: { 0: { cellWidth: pw - 28 } },
-    body: evalBlocks.flatMap((b) => [
-      [{ content: b.title, styles: { fontStyle: 'bold', fillColor: COLOR.cream, textColor: COLOR.brown } }],
-      [{ content: b.body, styles: { minCellHeight: 18 } }],
-    ]),
-    margin: { left: 14, right: 14 },
-  });
-
-  // Signatures block
-  const sigY = Math.min((doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 18, 232);
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
+  doc.setFontSize(8.2);
   doc.setTextColor(...COLOR.muted);
   doc.text(`Diserahkan pada periode: ${periodLabel}`, 14, sigY);
 
@@ -721,24 +857,39 @@ export function generateMonthlyReportPdf(params: GeneratePdfParams): string {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9);
   doc.setTextColor(...COLOR.charcoal);
-  doc.text('Dibuat Oleh,', leftSigX + sigBoxW / 2, sigY + 10, { align: 'center' });
-  doc.text('Diperiksa & Disetujui Oleh,', rightSigX + sigBoxW / 2, sigY + 10, { align: 'center' });
+  doc.text('Dibuat Oleh,', leftSigX + sigBoxW / 2, sigY + 9, { align: 'center' });
+  doc.text('Diperiksa & Disetujui Oleh,', rightSigX + sigBoxW / 2, sigY + 9, { align: 'center' });
+
+  // Render Reza's calligraphic signature above the left signature line
+  const rezaSigDataUrl = generateRezaSignatureDataUrl();
+  if (rezaSigDataUrl) {
+    const sigImgW = 58;
+    const sigImgH = 18; // keeps 1000:310 aspect ratio
+    doc.addImage(
+      rezaSigDataUrl,
+      'PNG',
+      leftSigX + (sigBoxW - sigImgW) / 2,
+      sigY + 14.5,
+      sigImgW,
+      sigImgH,
+    );
+  }
 
   doc.setDrawColor(...COLOR.brown);
   doc.setLineWidth(0.3);
-  doc.line(leftSigX, sigY + 36, leftSigX + sigBoxW, sigY + 36);
-  doc.line(rightSigX, sigY + 36, rightSigX + sigBoxW, sigY + 36);
+  doc.line(leftSigX, sigY + 34, leftSigX + sigBoxW, sigY + 34);
+  doc.line(rightSigX, sigY + 34, rightSigX + sigBoxW, sigY + 34);
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9.5);
-  doc.text(designerName, leftSigX + sigBoxW / 2, sigY + 41.5, { align: 'center' });
-  doc.text(supervisorName !== '-' ? supervisorName : 'Nama Atasan', rightSigX + sigBoxW / 2, sigY + 41.5, { align: 'center' });
+  doc.text(designerName, leftSigX + sigBoxW / 2, sigY + 39.5, { align: 'center' });
+  doc.text(supervisorName !== '-' ? supervisorName : 'Nama Atasan', rightSigX + sigBoxW / 2, sigY + 39.5, { align: 'center' });
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
   doc.setTextColor(...COLOR.muted);
-  doc.text(position, leftSigX + sigBoxW / 2, sigY + 46, { align: 'center' });
-  doc.text(`Atasan Langsung · ${company}`, rightSigX + sigBoxW / 2, sigY + 46, { align: 'center' });
+  doc.text(position, leftSigX + sigBoxW / 2, sigY + 44, { align: 'center' });
+  doc.text(`Atasan Langsung · ${company}`, rightSigX + sigBoxW / 2, sigY + 44, { align: 'center' });
 
   // Draw headers/footers consistently across all pages
   drawAllFooters(doc, company, periodLabel, statusLabel);
