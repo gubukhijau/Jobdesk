@@ -1,4 +1,4 @@
-import { Timestamp } from 'firebase/firestore';
+import type { Timestamp } from 'firebase/firestore/lite';
 
 export type ProjectStatus = 'Selesai' | 'Dalam Proses' | 'Revisi' | 'Tidak Dikerjakan';
 

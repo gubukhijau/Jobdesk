@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
-import { doc, getDocFromServer, initializeFirestore } from 'firebase/firestore';
+import { doc, getDoc, getFirestore, setLogLevel } from 'firebase/firestore/lite';
 import appletConfig from '../../firebase-applet-config.json';
 
 function isRealEnvValue(val: unknown): val is string {
@@ -11,6 +11,9 @@ function isRealEnvValue(val: unknown): val is string {
   return !lower.includes('secret value') && !lower.startsWith('my_') && !lower.includes('your_');
 }
 
+const isAiStudioHost =
+  typeof window !== 'undefined' && window.location.hostname.endsWith('.run.app');
+
 const envApiKey = import.meta.env.VITE_FIREBASE_API_KEY;
 const envAuthDomain = import.meta.env.VITE_FIREBASE_AUTH_DOMAIN;
 const envProjectId = import.meta.env.VITE_FIREBASE_PROJECT_ID;
@@ -20,6 +23,7 @@ const envMessagingSenderId = import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID;
 const envDatabaseId = import.meta.env.VITE_FIREBASE_DATABASE_ID;
 
 const hasValidEnvConfig =
+  !isAiStudioHost &&
   isRealEnvValue(envApiKey) &&
   envApiKey.startsWith('AIza') &&
   envApiKey.length >= 30 &&
@@ -61,14 +65,9 @@ const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
-export const db = initializeFirestore(
-  app,
-  {
-    experimentalAutoDetectLongPolling: true,
-    ignoreUndefinedProperties: true,
-  },
-  resolvedDatabaseId,
-);
+// Use Firestore Lite (stateless HTTPS REST) so reads/writes never stall on WebChannel offline errors
+export const db = getFirestore(app, resolvedDatabaseId);
+setLogLevel('error');
 
 export enum OperationType {
   CREATE = 'create',
@@ -124,11 +123,15 @@ export function handleFirestoreError(
 
 export async function testConnection(): Promise<void> {
   try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
+    setLogLevel('silent');
+    await getDoc(doc(db, 'test', 'connection'));
   } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
+    const msg = error instanceof Error ? error.message : String(error);
+    if (msg.includes('the client is offline') || msg.includes('Failed to fetch')) {
+      console.error('Please check your Firebase configuration or network connection.');
     }
+  } finally {
+    setLogLevel('error');
   }
 }
 
@@ -142,6 +145,9 @@ export function formatFriendlyFirebaseError(error: unknown): string {
       }
       if (parsed.error.includes('Quota exceeded')) {
         return 'Kuota harian Firestore tercapai. Kuota akan direset besok pukul 00:00 waktu Pasifik.';
+      }
+      if (parsed.error.includes('the client is offline') || parsed.error.includes('Failed to fetch')) {
+        return 'Tidak dapat terhubung ke server Firestore. Periksa koneksi internet, VPN, atau nonaktifkan pemblokir iklan untuk firestore.googleapis.com.';
       }
       return parsed.error;
     }
