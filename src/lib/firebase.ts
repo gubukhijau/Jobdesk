@@ -138,10 +138,17 @@ export async function testConnection(): Promise<void> {
 export function formatFriendlyFirebaseError(error: unknown): string {
   const raw = error instanceof Error ? error.message : String(error);
   try {
-    const parsed = JSON.parse(raw) as { error?: string };
+    const parsed = JSON.parse(raw) as {
+      error?: string;
+      operationType?: string;
+      path?: string | null;
+      authInfo?: { emailVerified?: boolean | null };
+    };
     if (parsed.error) {
       if (parsed.error.includes('Missing or insufficient permissions')) {
-        return 'Akses ditolak oleh aturan keamanan Firestore. Pastikan email akun Anda sudah terverifikasi dan data valid.';
+        const ctx = [parsed.operationType, parsed.path].filter(Boolean).join(' · ');
+        const ver = parsed.authInfo?.emailVerified === false ? ' (email belum terverifikasi)' : '';
+        return `Akses ditolak oleh aturan keamanan Firestore${ctx ? ` [${ctx}]` : ''}${ver}. Pastikan email akun Anda sudah terverifikasi dan data valid.`;
       }
       if (parsed.error.includes('Quota exceeded')) {
         return 'Kuota harian Firestore tercapai. Kuota akan direset besok pukul 00:00 waktu Pasifik.';

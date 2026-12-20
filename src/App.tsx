@@ -90,6 +90,8 @@ function BelmaApp() {
     setLoadingData(true);
     setGlobalError('');
     try {
+      await auth.authStateReady();
+      await user.getIdToken(false);
       let userProfile = await fetchUserProfile(uid);
       if (!userProfile) {
         const defaultProfile = {
