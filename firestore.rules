@@ -1,0 +1,406 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isOwnerUid(uid) {
+      return isVerified() && request.auth.uid == uid;
+    }
+    function isValidDateStr(d) {
+      return d is string && d.size() <= 10 && d.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+    function isValidOptDateStr(d) {
+      return d is string && d.size() <= 10 && d.matches('^(|[0-9]{4}-[0-9]{2}-[0-9]{2})$');
+    }
+    function isValidCategory(c) {
+      return c in [
+        'Social Media Feed',
+        'Instagram Story',
+        'Banner',
+        'Poster',
+        'Flyer',
+        'Brosur',
+        'Product Promotion',
+        'Campaign Design',
+        'Packaging Design',
+        'Logo & Branding',
+        'Marketing Material',
+        'Other'
+      ];
+    }
+    function isValidProjectStatus(s) {
+      return s in ['Selesai', 'Dalam Proses', 'Revisi', 'Tidak Dikerjakan'];
+    }
+    function isValidFeeStatus(s) {
+      return s in ['Draft', 'Menunggu Persetujuan', 'Disetujui', 'Ditolak', 'Sudah Dibayarkan'];
+    }
+    function isValidDayType(t) {
+      return t in ['Hari Kerja', 'Hari Libur', 'Hari Libur Khusus', 'Tanpa Penugasan'];
+    }
+    function isValidReportStatus(s) {
+      return s in ['Draft', 'Ready to Submit', 'Finalized', 'Exported'];
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'fullName', 'email', 'position', 'department', 'company', 'supervisorName', 'startDate', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'fullName', 'email', 'position', 'department', 'company', 'supervisorName', 'startDate', 'createdAt', 'updatedAt'])
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.position is string && data.position.size() >= 1 && data.position.size() <= 100
+        && data.department is string && data.department.size() >= 1 && data.department.size() <= 100
+        && data.company is string && data.company.size() >= 1 && data.company.size() <= 100
+        && data.supervisorName is string && data.supervisorName.size() <= 120
+        && isValidOptDateStr(data.startDate)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSetting(data) {
+      return data.keys().hasAll(['id', 'uid', 'effectiveYear', 'effectiveMonth', 'company', 'designerName', 'supervisorName', 'monthlySalary', 'monthlyTarget', 'dailyTarget', 'workingDays', 'offDays', 'cycleDays', 'notes', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'uid', 'effectiveYear', 'effectiveMonth', 'company', 'designerName', 'supervisorName', 'monthlySalary', 'monthlyTarget', 'dailyTarget', 'workingDays', 'offDays', 'cycleDays', 'notes', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.uid == request.auth.uid
+        && data.effectiveYear is number && data.effectiveYear >= 2020 && data.effectiveYear <= 2100
+        && data.effectiveMonth is number && data.effectiveMonth >= 1 && data.effectiveMonth <= 12
+        && data.company is string && data.company.size() >= 1 && data.company.size() <= 100
+        && data.designerName is string && data.designerName.size() <= 120
+        && data.supervisorName is string && data.supervisorName.size() <= 120
+        && data.monthlySalary is number && data.monthlySalary > 0 && data.monthlySalary <= 1000000000
+        && data.monthlyTarget is number && data.monthlyTarget >= 1 && data.monthlyTarget <= 500
+        && data.dailyTarget is number && data.dailyTarget >= 1 && data.dailyTarget <= 50
+        && data.workingDays is number && data.workingDays >= 1 && data.workingDays <= 31
+        && data.offDays is number && data.offDays >= 0 && data.offDays <= 31
+        && data.cycleDays is number && data.cycleDays >= 1 && data.cycleDays <= 31
+        && data.notes is string && data.notes.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll(['id', 'uid', 'projectName', 'category', 'description', 'currentStatus', 'dateCreated', 'completedAt', 'revisionNotes', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'uid', 'projectName', 'category', 'description', 'currentStatus', 'dateCreated', 'completedAt', 'revisionNotes', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.uid == request.auth.uid
+        && data.projectName is string && data.projectName.size() >= 1 && data.projectName.size() <= 160
+        && isValidCategory(data.category)
+        && data.description is string && data.description.size() <= 1000
+        && isValidProjectStatus(data.currentStatus)
+        && isValidDateStr(data.dateCreated)
+        && isValidOptDateStr(data.completedAt)
+        && data.revisionNotes is string && data.revisionNotes.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidActivity(data) {
+      return data.keys().hasAll(['id', 'uid', 'projectId', 'projectName', 'date', 'month', 'year', 'description', 'category', 'status', 'notes', 'incompleteReason', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'uid', 'projectId', 'projectName', 'date', 'month', 'year', 'description', 'category', 'status', 'notes', 'incompleteReason', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.uid == request.auth.uid
+        && isValidId(data.projectId)
+        && data.projectName is string && data.projectName.size() >= 1 && data.projectName.size() <= 160
+        && isValidDateStr(data.date)
+        && data.month is number && data.month >= 1 && data.month <= 12
+        && data.year is number && data.year >= 2020 && data.year <= 2100
+        && data.description is string && data.description.size() <= 1000
+        && isValidCategory(data.category)
+        && isValidProjectStatus(data.status)
+        && data.notes is string && data.notes.size() <= 1000
+        && data.incompleteReason is string && data.incompleteReason.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStatusHistory(data) {
+      return data.keys().hasAll(['id', 'uid', 'projectId', 'previousStatus', 'newStatus', 'reason', 'timestamp'])
+        && data.keys().hasOnly(['id', 'uid', 'projectId', 'previousStatus', 'newStatus', 'reason', 'timestamp'])
+        && isValidId(data.id)
+        && data.uid == request.auth.uid
+        && isValidId(data.projectId)
+        && data.previousStatus is string && data.previousStatus.size() <= 40
+        && isValidProjectStatus(data.newStatus)
+        && data.reason is string && data.reason.size() <= 500
+        && data.timestamp is timestamp;
+    }
+
+    function isValidOptionalFee(data) {
+      return data.keys().hasAll(['id', 'uid', 'workName', 'workDate', 'month', 'year', 'description', 'feeAmount', 'quantity', 'totalFee', 'approvalStatus', 'supervisorName', 'approvalNotes', 'approvedAt', 'paidAt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'uid', 'workName', 'workDate', 'month', 'year', 'description', 'feeAmount', 'quantity', 'totalFee', 'approvalStatus', 'supervisorName', 'approvalNotes', 'approvedAt', 'paidAt', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.uid == request.auth.uid
+        && data.workName is string && data.workName.size() >= 1 && data.workName.size() <= 160
+        && isValidDateStr(data.workDate)
+        && data.month is number && data.month >= 1 && data.month <= 12
+        && data.year is number && data.year >= 2020 && data.year <= 2100
+        && data.description is string && data.description.size() <= 1000
+        && data.feeAmount is number && data.feeAmount >= 0 && data.feeAmount <= 1000000000
+        && data.quantity is number && data.quantity >= 1 && data.quantity <= 1000
+        && data.totalFee is number && data.totalFee == data.feeAmount * data.quantity
+        && isValidFeeStatus(data.approvalStatus)
+        && data.supervisorName is string && data.supervisorName.size() <= 120
+        && data.approvalNotes is string && data.approvalNotes.size() <= 500
+        && isValidOptDateStr(data.approvedAt)
+        && isValidOptDateStr(data.paidAt)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkSchedule(data) {
+      return data.keys().hasAll(['id', 'uid', 'date', 'month', 'year', 'dayType', 'notes', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'uid', 'date', 'month', 'year', 'dayType', 'notes', 'updatedAt'])
+        && isValidId(data.id)
+        && data.uid == request.auth.uid
+        && isValidDateStr(data.date)
+        && data.month is number && data.month >= 1 && data.month <= 12
+        && data.year is number && data.year >= 2020 && data.year <= 2100
+        && isValidDayType(data.dayType)
+        && data.notes is string && data.notes.size() <= 300
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMonthlyReport(data) {
+      return data.keys().hasAll(['id', 'uid', 'month', 'year', 'targetDesigns', 'completedDesigns', 'inProgressDesigns', 'revisionDesigns', 'uncompletedDesigns', 'targetSalary', 'salaryPerDesign', 'regularSalary', 'optionalFeeTotal', 'paidOptionalFeeTotal', 'totalIncome', 'achievementPercentage', 'designerName', 'position', 'department', 'company', 'supervisorName', 'achievements', 'obstacles', 'unfinishedWork', 'nextMonthPlan', 'supervisorNotes', 'reportStatus', 'finalizedAt', 'reopenCount', 'lastReopenReason', 'lastReopenedAt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'uid', 'month', 'year', 'targetDesigns', 'completedDesigns', 'inProgressDesigns', 'revisionDesigns', 'uncompletedDesigns', 'targetSalary', 'salaryPerDesign', 'regularSalary', 'optionalFeeTotal', 'paidOptionalFeeTotal', 'totalIncome', 'achievementPercentage', 'designerName', 'position', 'department', 'company', 'supervisorName', 'achievements', 'obstacles', 'unfinishedWork', 'nextMonthPlan', 'supervisorNotes', 'reportStatus', 'finalizedAt', 'reopenCount', 'lastReopenReason', 'lastReopenedAt', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.uid == request.auth.uid
+        && data.month is number && data.month >= 1 && data.month <= 12
+        && data.year is number && data.year >= 2020 && data.year <= 2100
+        && data.targetDesigns is number && data.targetDesigns >= 1 && data.targetDesigns <= 500
+        && data.completedDesigns is number && data.completedDesigns >= 0 && data.completedDesigns <= 500
+        && data.inProgressDesigns is number && data.inProgressDesigns >= 0 && data.inProgressDesigns <= 500
+        && data.revisionDesigns is number && data.revisionDesigns >= 0 && data.revisionDesigns <= 500
+        && data.uncompletedDesigns is number && data.uncompletedDesigns >= 0 && data.uncompletedDesigns <= 500
+        && data.targetSalary is number && data.targetSalary > 0 && data.targetSalary <= 1000000000
+        && data.salaryPerDesign is number && data.salaryPerDesign >= 0 && data.salaryPerDesign <= 1000000000
+        && data.regularSalary is number && data.regularSalary >= 0 && data.regularSalary <= data.targetSalary
+        && data.optionalFeeTotal is number && data.optionalFeeTotal >= 0 && data.optionalFeeTotal <= 1000000000
+        && data.paidOptionalFeeTotal is number && data.paidOptionalFeeTotal >= 0 && data.paidOptionalFeeTotal <= 1000000000
+        && data.totalIncome is number && data.totalIncome >= 0 && data.totalIncome <= 2000000000
+        && data.achievementPercentage is number && data.achievementPercentage >= 0 && data.achievementPercentage <= 1000
+        && data.designerName is string && data.designerName.size() <= 120
+        && data.position is string && data.position.size() <= 100
+        && data.department is string && data.department.size() <= 100
+        && data.company is string && data.company.size() <= 100
+        && data.supervisorName is string && data.supervisorName.size() <= 120
+        && data.achievements is string && data.achievements.size() <= 2000
+        && data.obstacles is string && data.obstacles.size() <= 2000
+        && data.unfinishedWork is string && data.unfinishedWork.size() <= 2000
+        && data.nextMonthPlan is string && data.nextMonthPlan.size() <= 2000
+        && data.supervisorNotes is string && data.supervisorNotes.size() <= 1000
+        && isValidReportStatus(data.reportStatus)
+        && data.finalizedAt is string && data.finalizedAt.size() <= 40
+        && data.reopenCount is number && data.reopenCount >= 0 && data.reopenCount <= 1000
+        && data.lastReopenReason is string && data.lastReopenReason.size() <= 500
+        && data.lastReopenedAt is string && data.lastReopenedAt.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReportAuditLog(data) {
+      return data.keys().hasAll(['id', 'uid', 'action', 'reason', 'timestamp'])
+        && data.keys().hasOnly(['id', 'uid', 'action', 'reason', 'timestamp'])
+        && isValidId(data.id)
+        && data.uid == request.auth.uid
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 60
+        && data.reason is string && data.reason.size() <= 500
+        && data.timestamp is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    match /users/{uid} {
+      allow get: if isValidId(uid) && isOwnerUid(uid);
+      allow list: if false;
+      allow create: if isValidId(uid) && isOwnerUid(uid) && isValidUser(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(uid) && isOwnerUid(uid) && isValidUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'email', 'position', 'department', 'company', 'supervisorName', 'startDate', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /settingsHistory/{settingId} {
+      allow get: if isValidId(settingId) && isVerified() && existing().uid == request.auth.uid;
+      allow list: if isVerified() && resource.data.uid == request.auth.uid;
+      allow create: if isValidId(settingId) && isVerified() && isValidSetting(incoming())
+        && incoming().id == settingId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(settingId) && isVerified() && isValidSetting(incoming())
+        && existing().uid == request.auth.uid
+        && incoming().uid == existing().uid
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['effectiveYear', 'effectiveMonth', 'company', 'designerName', 'supervisorName', 'monthlySalary', 'monthlyTarget', 'dailyTarget', 'workingDays', 'offDays', 'cycleDays', 'notes', 'updatedAt']);
+      allow delete: if isValidId(settingId) && isVerified() && existing().uid == request.auth.uid;
+    }
+
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && isVerified() && existing().uid == request.auth.uid;
+      allow list: if isVerified() && resource.data.uid == request.auth.uid;
+      allow create: if isValidId(projectId) && isVerified() && isValidProject(incoming())
+        && incoming().id == projectId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(projectId) && isVerified() && isValidProject(incoming())
+        && existing().uid == request.auth.uid
+        && incoming().uid == existing().uid
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['projectName', 'category', 'description', 'currentStatus', 'dateCreated', 'completedAt', 'revisionNotes', 'updatedAt']);
+      allow delete: if isValidId(projectId) && isVerified() && existing().uid == request.auth.uid;
+    }
+
+    match /activities/{activityId} {
+      allow get: if isValidId(activityId) && isVerified() && existing().uid == request.auth.uid;
+      allow list: if isVerified() && resource.data.uid == request.auth.uid;
+      allow create: if isValidId(activityId) && isVerified() && isValidActivity(incoming())
+        && incoming().id == activityId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/projects/$(incoming().projectId))
+        && getAfter(/databases/$(database)/documents/projects/$(incoming().projectId)).data.uid == request.auth.uid;
+      allow update: if isValidId(activityId) && isVerified() && isValidActivity(incoming())
+        && existing().uid == request.auth.uid
+        && incoming().uid == existing().uid
+        && incoming().id == existing().id
+        && incoming().projectId == existing().projectId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['projectName', 'date', 'month', 'year', 'description', 'category', 'status', 'notes', 'incompleteReason', 'updatedAt']);
+      allow delete: if isValidId(activityId) && isVerified() && existing().uid == request.auth.uid;
+    }
+
+    match /projectStatusHistory/{historyId} {
+      allow get: if isValidId(historyId) && isVerified() && existing().uid == request.auth.uid;
+      allow list: if isVerified() && resource.data.uid == request.auth.uid;
+      allow create: if isValidId(historyId) && isVerified() && isValidStatusHistory(incoming())
+        && incoming().id == historyId
+        && incoming().timestamp == request.time
+        && existsAfter(/databases/$(database)/documents/projects/$(incoming().projectId))
+        && getAfter(/databases/$(database)/documents/projects/$(incoming().projectId)).data.uid == request.auth.uid;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /optionalFees/{feeId} {
+      allow get: if isValidId(feeId) && isVerified() && existing().uid == request.auth.uid;
+      allow list: if isVerified() && resource.data.uid == request.auth.uid;
+      allow create: if isValidId(feeId) && isVerified() && isValidOptionalFee(incoming())
+        && incoming().id == feeId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(feeId) && isVerified() && isValidOptionalFee(incoming())
+        && existing().uid == request.auth.uid
+        && incoming().uid == existing().uid
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['workName', 'workDate', 'month', 'year', 'description', 'feeAmount', 'quantity', 'totalFee', 'approvalStatus', 'supervisorName', 'approvalNotes', 'approvedAt', 'paidAt', 'updatedAt']);
+      allow delete: if isValidId(feeId) && isVerified() && existing().uid == request.auth.uid;
+    }
+
+    match /workSchedules/{scheduleId} {
+      allow get: if isValidId(scheduleId) && isVerified() && existing().uid == request.auth.uid;
+      allow list: if isVerified() && resource.data.uid == request.auth.uid;
+      allow create: if isValidId(scheduleId) && isVerified() && isValidWorkSchedule(incoming())
+        && incoming().id == scheduleId
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(scheduleId) && isVerified() && isValidWorkSchedule(incoming())
+        && existing().uid == request.auth.uid
+        && incoming().uid == existing().uid
+        && incoming().id == existing().id
+        && incoming().date == existing().date
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['month', 'year', 'dayType', 'notes', 'updatedAt']);
+      allow delete: if isValidId(scheduleId) && isVerified() && existing().uid == request.auth.uid;
+    }
+
+    match /monthlyReports/{reportId} {
+      allow get: if isValidId(reportId) && isVerified() && existing().uid == request.auth.uid;
+      allow list: if isVerified() && resource.data.uid == request.auth.uid;
+      allow create: if isValidId(reportId) && isVerified() && isValidMonthlyReport(incoming())
+        && incoming().id == reportId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(reportId) && isVerified() && isValidMonthlyReport(incoming())
+        && existing().uid == request.auth.uid
+        && incoming().uid == existing().uid
+        && incoming().id == existing().id
+        && incoming().month == existing().month
+        && incoming().year == existing().year
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Edit while Draft or Ready to Submit (and optionally finalize)
+          (
+            existing().reportStatus in ['Draft', 'Ready to Submit']
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'targetDesigns', 'completedDesigns', 'inProgressDesigns', 'revisionDesigns', 'uncompletedDesigns',
+              'targetSalary', 'salaryPerDesign', 'regularSalary', 'optionalFeeTotal', 'paidOptionalFeeTotal',
+              'totalIncome', 'achievementPercentage', 'designerName', 'position', 'department', 'company',
+              'supervisorName', 'achievements', 'obstacles', 'unfinishedWork', 'nextMonthPlan', 'supervisorNotes',
+              'reportStatus', 'finalizedAt', 'updatedAt'
+            ])
+          )
+          // Action 2: Record Exported status after PDF export on Finalized/Exported report
+          || (
+            existing().reportStatus in ['Finalized', 'Exported']
+            && incoming().reportStatus == 'Exported'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['reportStatus', 'updatedAt'])
+          )
+          // Action 3: Controlled Reopen with documented reason and incremented counter
+          || (
+            existing().reportStatus in ['Finalized', 'Exported']
+            && incoming().reportStatus == 'Draft'
+            && incoming().lastReopenReason.size() >= 5
+            && incoming().reopenCount == existing().reopenCount + 1
+            && incoming().lastReopenedAt.size() >= 10
+            && incoming().diff(existing()).affectedKeys().hasOnly(['reportStatus', 'reopenCount', 'lastReopenReason', 'lastReopenedAt', 'updatedAt'])
+          )
+        );
+      allow delete: if false;
+
+      match /auditLogs/{logId} {
+        allow get: if isValidId(reportId) && isValidId(logId) && isVerified()
+          && get(/databases/$(database)/documents/monthlyReports/$(reportId)).data.uid == request.auth.uid;
+        allow list: if isValidId(reportId) && isVerified()
+          && get(/databases/$(database)/documents/monthlyReports/$(reportId)).data.uid == request.auth.uid;
+        allow create: if isValidId(reportId) && isValidId(logId) && isVerified()
+          && isValidReportAuditLog(incoming())
+          && incoming().id == logId
+          && incoming().timestamp == request.time
+          && getAfter(/databases/$(database)/documents/monthlyReports/$(reportId)).data.uid == request.auth.uid;
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+  }
+}

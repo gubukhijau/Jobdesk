@@ -1,0 +1,282 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private employee profile and report identity for the Belma Beauty Graphic Designer.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "position": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "department": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "company": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "supervisorName": { "type": "string", "maxLength": 120 },
+        "startDate": { "type": "string", "maxLength": 10, "pattern": "^(|[0-9]{4}-[0-9]{2}-[0-9]{2})$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "email", "position", "department", "company", "supervisorName", "startDate", "createdAt", "updatedAt"]
+    },
+    "SettingRule": {
+      "title": "SettingRule",
+      "description": "Effective-dated working system and salary rate configuration.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "effectiveYear": { "type": "number" },
+        "effectiveMonth": { "type": "number" },
+        "company": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "designerName": { "type": "string", "maxLength": 120 },
+        "supervisorName": { "type": "string", "maxLength": 120 },
+        "monthlySalary": { "type": "number" },
+        "monthlyTarget": { "type": "number" },
+        "dailyTarget": { "type": "number" },
+        "workingDays": { "type": "number" },
+        "offDays": { "type": "number" },
+        "cycleDays": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "effectiveYear", "effectiveMonth", "company", "designerName", "supervisorName", "monthlySalary", "monthlyTarget", "dailyTarget", "workingDays", "offDays", "cycleDays", "notes", "createdAt", "updatedAt"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Unique design project registry preventing revision double-counting.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "projectName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Social Media Feed",
+            "Instagram Story",
+            "Banner",
+            "Poster",
+            "Flyer",
+            "Brosur",
+            "Product Promotion",
+            "Campaign Design",
+            "Packaging Design",
+            "Logo & Branding",
+            "Marketing Material",
+            "Other"
+          ]
+        },
+        "description": { "type": "string", "maxLength": 1000 },
+        "currentStatus": {
+          "type": "string",
+          "enum": ["Selesai", "Dalam Proses", "Revisi", "Tidak Dikerjakan"]
+        },
+        "dateCreated": { "type": "string", "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "completedAt": { "type": "string", "maxLength": 10, "pattern": "^(|[0-9]{4}-[0-9]{2}-[0-9]{2})$" },
+        "revisionNotes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "projectName", "category", "description", "currentStatus", "dateCreated", "completedAt", "revisionNotes", "createdAt", "updatedAt"]
+    },
+    "Activity": {
+      "title": "Activity",
+      "description": "Daily graphic design work activity linked to a unique Project ID.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "month": { "type": "number" },
+        "year": { "type": "number" },
+        "description": { "type": "string", "maxLength": 1000 },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Social Media Feed",
+            "Instagram Story",
+            "Banner",
+            "Poster",
+            "Flyer",
+            "Brosur",
+            "Product Promotion",
+            "Campaign Design",
+            "Packaging Design",
+            "Logo & Branding",
+            "Marketing Material",
+            "Other"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Selesai", "Dalam Proses", "Revisi", "Tidak Dikerjakan"]
+        },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "incompleteReason": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "projectId", "projectName", "date", "month", "year", "description", "category", "status", "notes", "incompleteReason", "createdAt", "updatedAt"]
+    },
+    "ProjectStatusHistory": {
+      "title": "ProjectStatusHistory",
+      "description": "Immutable history record for project status changes.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "previousStatus": { "type": "string", "maxLength": 40 },
+        "newStatus": { "type": "string", "enum": ["Selesai", "Dalam Proses", "Revisi", "Tidak Dikerjakan"] },
+        "reason": { "type": "string", "maxLength": 500 },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "projectId", "previousStatus", "newStatus", "reason", "timestamp"]
+    },
+    "OptionalFee": {
+      "title": "OptionalFee",
+      "description": "Additional paid design work outside the regular Graphic Designer job description.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "workName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "workDate": { "type": "string", "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "month": { "type": "number" },
+        "year": { "type": "number" },
+        "description": { "type": "string", "maxLength": 1000 },
+        "feeAmount": { "type": "number" },
+        "quantity": { "type": "number" },
+        "totalFee": { "type": "number" },
+        "approvalStatus": {
+          "type": "string",
+          "enum": ["Draft", "Menunggu Persetujuan", "Disetujui", "Ditolak", "Sudah Dibayarkan"]
+        },
+        "supervisorName": { "type": "string", "maxLength": 120 },
+        "approvalNotes": { "type": "string", "maxLength": 500 },
+        "approvedAt": { "type": "string", "maxLength": 10, "pattern": "^(|[0-9]{4}-[0-9]{2}-[0-9]{2})$" },
+        "paidAt": { "type": "string", "maxLength": 10, "pattern": "^(|[0-9]{4}-[0-9]{2}-[0-9]{2})$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "workName", "workDate", "month", "year", "description", "feeAmount", "quantity", "totalFee", "approvalStatus", "supervisorName", "approvalNotes", "approvedAt", "paidAt", "createdAt", "updatedAt"]
+    },
+    "WorkSchedule": {
+      "title": "WorkSchedule",
+      "description": "Custom day classification per calendar date (working, off, special holiday, no assignment).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "month": { "type": "number" },
+        "year": { "type": "number" },
+        "dayType": {
+          "type": "string",
+          "enum": ["Hari Kerja", "Hari Libur", "Hari Libur Khusus", "Tanpa Penugasan"]
+        },
+        "notes": { "type": "string", "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "date", "month", "year", "dayType", "notes", "updatedAt"]
+    },
+    "MonthlyReport": {
+      "title": "MonthlyReport",
+      "description": "Monthly summary, snapshot financials, evaluation, and finalization state.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "month": { "type": "number" },
+        "year": { "type": "number" },
+        "targetDesigns": { "type": "number" },
+        "completedDesigns": { "type": "number" },
+        "inProgressDesigns": { "type": "number" },
+        "revisionDesigns": { "type": "number" },
+        "uncompletedDesigns": { "type": "number" },
+        "targetSalary": { "type": "number" },
+        "salaryPerDesign": { "type": "number" },
+        "regularSalary": { "type": "number" },
+        "optionalFeeTotal": { "type": "number" },
+        "paidOptionalFeeTotal": { "type": "number" },
+        "totalIncome": { "type": "number" },
+        "achievementPercentage": { "type": "number" },
+        "designerName": { "type": "string", "maxLength": 120 },
+        "position": { "type": "string", "maxLength": 100 },
+        "department": { "type": "string", "maxLength": 100 },
+        "company": { "type": "string", "maxLength": 100 },
+        "supervisorName": { "type": "string", "maxLength": 120 },
+        "achievements": { "type": "string", "maxLength": 2000 },
+        "obstacles": { "type": "string", "maxLength": 2000 },
+        "unfinishedWork": { "type": "string", "maxLength": 2000 },
+        "nextMonthPlan": { "type": "string", "maxLength": 2000 },
+        "supervisorNotes": { "type": "string", "maxLength": 1000 },
+        "reportStatus": {
+          "type": "string",
+          "enum": ["Draft", "Ready to Submit", "Finalized", "Exported"]
+        },
+        "finalizedAt": { "type": "string", "maxLength": 40 },
+        "reopenCount": { "type": "number" },
+        "lastReopenReason": { "type": "string", "maxLength": 500 },
+        "lastReopenedAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "month", "year", "targetDesigns", "completedDesigns", "inProgressDesigns", "revisionDesigns", "uncompletedDesigns", "targetSalary", "salaryPerDesign", "regularSalary", "optionalFeeTotal", "paidOptionalFeeTotal", "totalIncome", "achievementPercentage", "designerName", "position", "department", "company", "supervisorName", "achievements", "obstacles", "unfinishedWork", "nextMonthPlan", "supervisorNotes", "reportStatus", "finalizedAt", "reopenCount", "lastReopenReason", "lastReopenedAt", "createdAt", "updatedAt"]
+    },
+    "ReportAuditLog": {
+      "title": "ReportAuditLog",
+      "description": "Immutable log of monthly report status transitions, finalizations, exports, and reopenings.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "action": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "reason": { "type": "string", "maxLength": 500 },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "action", "reason", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private employee profile owned strictly by uid."
+    },
+    "/settingsHistory/{settingId}": {
+      "schema": { "$ref": "#/entities/SettingRule" },
+      "description": "Effective-dated working system and salary rate records."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Unique graphic design projects owned by uid."
+    },
+    "/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/Activity" },
+      "description": "Daily graphic design work logs referencing a valid projectId."
+    },
+    "/projectStatusHistory/{historyId}": {
+      "schema": { "$ref": "#/entities/ProjectStatusHistory" },
+      "description": "Immutable audit trail for project status transitions."
+    },
+    "/optionalFees/{feeId}": {
+      "schema": { "$ref": "#/entities/OptionalFee" },
+      "description": "Out-of-jobdesk optional fee items with approval metadata."
+    },
+    "/workSchedules/{scheduleId}": {
+      "schema": { "$ref": "#/entities/WorkSchedule" },
+      "description": "Per-date work schedule classification overrides."
+    },
+    "/monthlyReports/{reportId}": {
+      "schema": { "$ref": "#/entities/MonthlyReport" },
+      "description": "Monthly summary snapshots with finalization lock protection."
+    },
+    "/monthlyReports/{reportId}/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ReportAuditLog" },
+      "description": "Immutable audit entries for report finalization, export, and reopen actions."
+    }
+  }
+}

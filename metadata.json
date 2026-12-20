@@ -1,0 +1,6 @@
+{
+  "name": "Belma Beauty — Designer Monthly Report",
+  "description": "Personal daily design activity tracking, project registry, monthly calendar, proportional salary & optional fee calculation, and A4 PDF reporting system for Belma Beauty Graphic Designers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

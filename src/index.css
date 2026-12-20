@@ -1,0 +1,104 @@
+@import "tailwindcss";
+
+@theme {
+  /* Typography */
+  --font-display: "Playfair Display", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Belma Beauty Brand Palette */
+  --color-nude: #E8D9CA;
+  --color-nude-soft: #F3EAE1;
+  --color-cream: #F7F2EC;
+  --color-offwhite: #FAF8F5;
+  --color-rose: #B97D7E;
+  --color-rose-dark: #9B6163;
+  --color-rose-soft: #F4E7E7;
+  --color-brown: #8C6D59;
+  --color-brown-dark: #685041;
+  --color-charcoal: #2C2623;
+  --color-muted: #70645D;
+  --color-hairline: #E6DDD3;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #FAF8F5;
+    color: #2C2623;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: #FAF8F5;
+    color: #2C2623;
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    &:focus-visible {
+      outline: 2px solid #B97D7E;
+      outline-offset: 2px;
+    }
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Soft subtle card elevation matching Belma Beauty aesthetic */
+.belma-card {
+  background-color: #FFFFFF;
+  border: 1px solid #EAE2D8;
+  border-radius: 1rem;
+  box-shadow: 0 2px 10px -4px rgba(44, 38, 35, 0.04);
+}
+
+.belma-surface {
+  background-color: #F7F2EC;
+  border: 1px solid #EAE2D8;
+  border-radius: 1rem;
+}
+
+/* Clean custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #D8C9BA;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #B9A493;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Safe area bottom padding for mobile devices */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
