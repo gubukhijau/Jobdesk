@@ -432,10 +432,10 @@ export function generateMonthlyReportPdf(params: GeneratePdfParams): string {
       ['Gaji Target Bulanan (Basis 52 Desain)', formatRupiah(metrics.targetSalary)],
       ['Fee Dasar per Desain (Presisi Penuh Internal)', formatRupiahDecimal(metrics.exactRatePerDesign, 2)],
       [`Gaji Reguler Proporsional (${Math.min(metrics.completedCount, metrics.targetDesigns)} × ${formatRupiahDecimal(metrics.exactRatePerDesign, 2)})`, formatRupiah(metrics.regularSalary)],
-      ['Optional Fee — Disetujui', formatRupiah(metrics.approvedOptionalFee)],
-      ['Optional Fee — Sudah Dibayarkan', formatRupiah(metrics.paidOptionalFee)],
+      ['Optional Fee — Disetujui (Masuk Total)', formatRupiah(metrics.approvedOptionalFee)],
+      ['Optional Fee — Sudah Dibayarkan (Tidak Dihitung)', formatRupiah(metrics.paidOptionalFee)],
       [
-        { content: 'Total Penghasilan (Gaji Reguler + Optional Fee Disetujui/Dibayar)', styles: { fontStyle: 'bold', fillColor: COLOR.cream } },
+        { content: 'Total Penghasilan (Gaji Reguler + Optional Fee Disetujui)', styles: { fontStyle: 'bold', fillColor: COLOR.cream } },
         { content: formatRupiah(metrics.totalIncome), styles: { fontStyle: 'bold', fillColor: COLOR.cream, halign: 'right' } },
       ],
     ],
@@ -445,16 +445,16 @@ export function generateMonthlyReportPdf(params: GeneratePdfParams): string {
   // Note explaining revision integrity & optional fee separation
   const noteY = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 8;
   doc.setFillColor(...COLOR.cream);
-  doc.roundedRect(14, noteY, pw - 28, 17, 2, 2, 'F');
+  doc.roundedRect(14, noteY, pw - 28, 19, 2, 2, 'F');
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8);
   doc.setTextColor(...COLOR.brown);
   doc.text('Catatan Perhitungan', 18, noteY + 5.5);
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.8);
+  doc.setFontSize(7.6);
   doc.setTextColor(...COLOR.muted);
   doc.text(
-    'Setiap project memiliki ID unik. Revisi tidak dihitung sebagai desain baru. Perhitungan gaji reguler menggunakan nilai asli Rp Target / Target Desain dan dibulatkan pada total akhir. Optional Fee hanya masuk total jika berstatus Disetujui atau Sudah Dibayarkan.',
+    'Setiap project memiliki ID unik. Revisi tidak dihitung sebagai desain baru. Perhitungan gaji reguler menggunakan nilai asli Rp Target / Target Desain dan dibulatkan pada total akhir. Optional Fee hanya ditambahkan ke total laporan jika berstatus Disetujui. Pekerjaan berstatus Sudah Dibayarkan tidak ditambahkan maupun dikurangi dari total gaji bulanan.',
     18,
     noteY + 10.5,
     { maxWidth: pw - 36 },
@@ -816,7 +816,7 @@ export function generateMonthlyReportPdf(params: GeneratePdfParams): string {
     body: [
       ['Subtotal Gaji Reguler', formatRupiah(metrics.regularSalary)],
       ['Subtotal Optional Fee (Disetujui)', formatRupiah(metrics.approvedOptionalFee)],
-      ['Subtotal Optional Fee (Sudah Dibayarkan)', formatRupiah(metrics.paidOptionalFee)],
+      ['Optional Fee Sudah Dibayarkan (Tidak Dihitung)', formatRupiah(metrics.paidOptionalFee)],
       ['Optional Fee Menunggu/Draft/Ditolak (Tidak Dihitung)', formatRupiah(metrics.pendingOptionalFee + metrics.draftOptionalFee + metrics.rejectedOptionalFee)],
       [
         { content: 'TOTAL PENGHASILAN BULAN INI', styles: { fontStyle: 'bold', fillColor: COLOR.nude } },

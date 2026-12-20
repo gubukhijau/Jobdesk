@@ -214,12 +214,12 @@ export const IncomePage: React.FC<IncomePageProps> = ({
         </div>
 
         <div className="belma-card p-5">
-          <p className="text-xs text-[#70645D]">Optional Fee (Disetujui / Dibayar)</p>
+          <p className="text-xs text-[#70645D]">Optional Fee (Disetujui)</p>
           <p className="font-mono text-2xl sm:text-3xl font-semibold text-[#8C6D59] mt-1.5 tabular-nums">
             {formatRupiah(metrics.totalOptionalFeeCounted)}
           </p>
           <p className="text-xs text-[#8C7F76] mt-1.5 tabular-nums">
-            Menunggu: {formatRupiah(metrics.pendingOptionalFee)} · Draft: {formatRupiah(metrics.draftOptionalFee)}
+            Sudah dibayar (terpisah): {formatRupiah(metrics.paidOptionalFee)}
           </p>
         </div>
 
@@ -229,7 +229,7 @@ export const IncomePage: React.FC<IncomePageProps> = ({
             {formatRupiah(metrics.totalIncome)}
           </p>
           <p className="text-xs text-[#685041]/80 mt-1.5">
-            Gaji Reguler + Optional Fee Disetujui / Dibayar
+            Gaji Reguler + Optional Fee Disetujui
           </p>
         </div>
       </section>
@@ -339,7 +339,7 @@ export const IncomePage: React.FC<IncomePageProps> = ({
               Optional Fee — Pekerjaan di Luar Jobdesk
             </h2>
             <p className="text-xs text-[#70645D] mt-0.5">
-              Dicatat terpisah dari gaji reguler. Hanya status <strong>Disetujui</strong> atau <strong>Sudah Dibayarkan</strong> yang masuk ke total penghasilan.
+              Dicatat terpisah dari gaji reguler. Hanya status <strong>Disetujui</strong> yang ditambahkan ke total gaji bulanan. Status <strong>Sudah Dibayarkan</strong> tidak ditambahkan dan tidak dikurangi dari total gaji bulanan.
             </p>
           </div>
           <button
@@ -383,7 +383,7 @@ export const IncomePage: React.FC<IncomePageProps> = ({
               </thead>
               <tbody className="divide-y divide-[#EFE7DE] text-sm">
                 {monthFees.map((f) => {
-                  const counts = f.approvalStatus === 'Disetujui' || f.approvalStatus === 'Sudah Dibayarkan';
+                  const counts = f.approvalStatus === 'Disetujui';
                   return (
                     <tr key={f.id} className="hover:bg-[#FAF8F5] align-top">
                       <td className="py-3.5 px-5 min-w-[200px]">
@@ -408,7 +408,11 @@ export const IncomePage: React.FC<IncomePageProps> = ({
                           {f.approvalStatus}
                         </span>
                         {!counts && (
-                          <p className="text-[10px] text-[#8C7F76]">Belum dihitung total</p>
+                          <p className="text-[10px] text-[#8C7F76]">
+                            {f.approvalStatus === 'Sudah Dibayarkan'
+                              ? 'Tidak masuk total gaji bulanan'
+                              : 'Belum dihitung total'}
+                          </p>
                         )}
                       </td>
                       <td className="py-3.5 px-4 text-xs text-[#70645D] min-w-[160px]">

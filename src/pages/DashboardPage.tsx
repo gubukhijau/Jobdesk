@@ -189,12 +189,12 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         </div>
 
         <div className="belma-card p-5">
-          <p className="text-xs text-[#70645D]">Total Optional Fee</p>
+          <p className="text-xs text-[#70645D]">Optional Fee (Disetujui)</p>
           <p className="font-mono text-2xl font-semibold text-[#8C6D59] mt-1.5 tabular-nums">
             {formatRupiah(metrics.totalOptionalFeeCounted)}
           </p>
           <p className="text-xs text-[#8C7F76] mt-1.5 tabular-nums">
-            Disetujui {formatRupiah(metrics.approvedOptionalFee)} · Dibayar {formatRupiah(metrics.paidOptionalFee)}
+            Sudah dibayar (terpisah): {formatRupiah(metrics.paidOptionalFee)}
           </p>
         </div>
 

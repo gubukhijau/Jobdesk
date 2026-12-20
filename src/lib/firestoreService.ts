@@ -668,7 +668,7 @@ export async function saveMonthlyReportDraft(
     uncompletedDesigns: Math.max(0, Math.round(payload.uncompletedDesigns)),
     targetSalary: Math.max(1, Math.round(payload.targetSalary)),
     salaryPerDesign: payload.salaryPerDesign,
-    regularSalary: Math.min(Math.round(payload.regularSalary), Math.round(payload.targetSalary)),
+    regularSalary: Math.max(0, Math.min(Math.round(payload.regularSalary), Math.round(payload.targetSalary))),
     optionalFeeTotal: Math.max(0, Math.round(payload.optionalFeeTotal)),
     paidOptionalFeeTotal: Math.max(0, Math.round(payload.paidOptionalFeeTotal)),
     totalIncome: Math.max(0, Math.round(payload.totalIncome)),

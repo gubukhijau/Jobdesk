@@ -12,19 +12,20 @@ import {
 } from '../types';
 
 export function formatRupiah(amount: number): string {
-  const rounded = Math.round(amount);
+  const safeAmount = Math.max(0, Number.isFinite(amount) ? Math.round(amount) : 0);
   const formatted = new Intl.NumberFormat('id-ID', {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
-  }).format(rounded);
+  }).format(safeAmount);
   return `Rp${formatted}`;
 }
 
 export function formatRupiahDecimal(amount: number, decimals = 2): string {
+  const safeAmount = Math.max(0, Number.isFinite(amount) ? amount : 0);
   const formatted = new Intl.NumberFormat('id-ID', {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
-  }).format(amount);
+  }).format(safeAmount);
   return `Rp${formatted}`;
 }
 
@@ -155,9 +156,10 @@ export function calculateRegularSalary(
   targetSalary: number,
 ): { exactRatePerDesign: number; regularSalary: number; countableDesigns: number } {
   const safeTarget = Math.max(1, targetDesigns);
-  const exactRatePerDesign = targetSalary / safeTarget;
+  const safeTargetSalary = Math.max(0, targetSalary);
+  const exactRatePerDesign = safeTargetSalary / safeTarget;
   const countableDesigns = Math.min(Math.max(0, completedDesigns), safeTarget);
-  const regularSalary = Math.round(countableDesigns * exactRatePerDesign);
+  const regularSalary = Math.max(0, Math.round(countableDesigns * exactRatePerDesign));
   return { exactRatePerDesign, regularSalary, countableDesigns };
 }
 
@@ -306,23 +308,24 @@ export function computeMonthlyMetrics(params: {
   const monthFees = optionalFees.filter((f) => f.workDate.startsWith(prefix));
   const approvedOptionalFee = monthFees
     .filter((f) => f.approvalStatus === 'Disetujui')
-    .reduce((acc, f) => acc + Math.round(f.totalFee), 0);
+    .reduce((acc, f) => acc + Math.max(0, Math.round(f.totalFee)), 0);
   const paidOptionalFee = monthFees
     .filter((f) => f.approvalStatus === 'Sudah Dibayarkan')
-    .reduce((acc, f) => acc + Math.round(f.totalFee), 0);
+    .reduce((acc, f) => acc + Math.max(0, Math.round(f.totalFee)), 0);
   const pendingOptionalFee = monthFees
     .filter((f) => f.approvalStatus === 'Menunggu Persetujuan')
-    .reduce((acc, f) => acc + Math.round(f.totalFee), 0);
+    .reduce((acc, f) => acc + Math.max(0, Math.round(f.totalFee)), 0);
   const draftOptionalFee = monthFees
     .filter((f) => f.approvalStatus === 'Draft')
-    .reduce((acc, f) => acc + Math.round(f.totalFee), 0);
+    .reduce((acc, f) => acc + Math.max(0, Math.round(f.totalFee)), 0);
   const rejectedOptionalFee = monthFees
     .filter((f) => f.approvalStatus === 'Ditolak')
-    .reduce((acc, f) => acc + Math.round(f.totalFee), 0);
+    .reduce((acc, f) => acc + Math.max(0, Math.round(f.totalFee)), 0);
 
-  // Only Disetujui + Sudah Dibayarkan are counted into confirmed/earned income
-  const totalOptionalFeeCounted = approvedOptionalFee + paidOptionalFee;
-  const totalIncome = regularSalary + totalOptionalFeeCounted;
+  // Only Disetujui (approved & unpaid) is added to monthly salary report.
+  // Sudah Dibayarkan is neither added to nor subtracted from monthly salary total.
+  const totalOptionalFeeCounted = Math.max(0, approvedOptionalFee);
+  const totalIncome = Math.max(0, Math.max(0, regularSalary) + totalOptionalFeeCounted);
 
   // Daily breakdown across actual days of the calendar month
   const daysInMonth = getDaysInMonth(year, month);

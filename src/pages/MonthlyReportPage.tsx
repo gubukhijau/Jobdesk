@@ -449,12 +449,12 @@ export const MonthlyReportPage: React.FC<MonthlyReportPageProps> = ({
             </p>
           </div>
           <div className="p-3.5 rounded-xl bg-[#FAF8F5]">
-            <p className="text-[11px] text-[#70645D]">Optional Fee (Disetujui/Dibayar)</p>
+            <p className="text-[11px] text-[#70645D]">Optional Fee (Disetujui)</p>
             <p className="font-mono text-base font-semibold text-[#8C6D59] mt-0.5">
               {formatRupiah(metrics.totalOptionalFeeCounted)}
             </p>
             <p className="text-[10px] text-[#8C7F76] mt-0.5">
-              Disetujui {formatRupiah(metrics.approvedOptionalFee)} · Dibayar {formatRupiah(metrics.paidOptionalFee)}
+              Sudah dibayar (terpisah): {formatRupiah(metrics.paidOptionalFee)}
             </p>
           </div>
           <div className="p-3.5 rounded-xl bg-[#F4E7E7]">
