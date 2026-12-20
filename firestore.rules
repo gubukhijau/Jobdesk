@@ -327,8 +327,17 @@ service cloud.firestore {
       allow delete: if isValidId(feeId) && isVerified() && existing().uid == request.auth.uid;
     }
 
+    function isOwnScheduleId(scheduleId) {
+      return scheduleId.size() == request.auth.uid.size() + 11
+        && scheduleId[0:request.auth.uid.size()] == request.auth.uid
+        && scheduleId[request.auth.uid.size():scheduleId.size()].matches('^_[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
     match /workSchedules/{scheduleId} {
-      allow get: if isValidId(scheduleId) && isVerified() && existing().uid == request.auth.uid;
+      allow get: if isValidId(scheduleId) && isVerified() && (
+        (resource == null && isOwnScheduleId(scheduleId))
+        || (resource != null && resource.data.uid == request.auth.uid)
+      );
       allow list: if isVerified() && resource.data.uid == request.auth.uid;
       allow create: if isValidId(scheduleId) && isVerified() && isValidWorkSchedule(incoming())
         && incoming().id == scheduleId

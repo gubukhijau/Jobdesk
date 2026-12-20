@@ -116,7 +116,9 @@ export async function saveSettingRule(
   const path = `settingsHistory/${id}`;
   try {
     const ref = doc(db, 'settingsHistory', id);
-    const existing = await getDoc(ref);
+    const existingSnap = await getDocs(
+      query(collection(db, 'settingsHistory'), where('uid', '==', uid), limit(100)),
+    );
     const cleanData = {
       effectiveYear: Math.round(payload.effectiveYear),
       effectiveMonth: Math.round(payload.effectiveMonth),
@@ -132,7 +134,8 @@ export async function saveSettingRule(
       notes: payload.notes.trim().slice(0, 500),
       updatedAt: serverTimestamp(),
     };
-    if (existing.exists()) {
+    const alreadyExists = existingSnap.docs.some((d) => d.id === id);
+    if (alreadyExists) {
       await updateDoc(ref, cleanData);
     } else {
       await setDoc(ref, {
@@ -601,27 +604,16 @@ export async function upsertWorkSchedule(
   const path = `workSchedules/${id}`;
   try {
     const ref = doc(db, 'workSchedules', id);
-    const existing = await getDoc(ref);
-    if (existing.exists()) {
-      await updateDoc(ref, {
-        month,
-        year,
-        dayType,
-        notes: notes.trim().slice(0, 300),
-        updatedAt: serverTimestamp(),
-      });
-    } else {
-      await setDoc(ref, {
-        id,
-        uid,
-        date,
-        month,
-        year,
-        dayType,
-        notes: notes.trim().slice(0, 300),
-        updatedAt: serverTimestamp(),
-      });
-    }
+    await setDoc(ref, {
+      id,
+      uid,
+      date,
+      month,
+      year,
+      dayType,
+      notes: notes.trim().slice(0, 300),
+      updatedAt: serverTimestamp(),
+    });
     return id;
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
